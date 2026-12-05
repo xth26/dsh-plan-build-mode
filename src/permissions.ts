@@ -506,6 +506,11 @@ export function planWriteDenyReason(toolName: string): string {
   return `Tool '${toolName}' is forbidden in Plan Mode (write permission denied). Only files under the configured plans directory may be written in Plan Mode; run /plan-build (or /plan-build switch build) to leave Plan Mode before editing elsewhere.`
 }
 
+/** Denial wording variant that names the concrete plans directory. */
+export function planWriteDenyReasonWithDir(toolName: string, plansDir: string): string {
+  return `${planWriteDenyReason(toolName)} The plans directory is: ${plansDir} — to write the plan file, use the write/edit tool with a path under it (e.g. <workspace>/.opencode/plans/my-plan.md), not an absolute path elsewhere.`
+}
+
 /** Denial wording: an explicit external-directory deny rule matched. */
 export function externalDenyReason(toolName: string, target: string): string {
   return `external path access denied for '${target}' (${toolName}) under the external-directory permission. Use /permission allow <pattern> to allowlist this path for the current session, or configure externalDirectory.rules.`
