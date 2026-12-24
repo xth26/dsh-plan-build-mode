@@ -30,7 +30,9 @@ const modeRecordSchema: ZodType<ModeRecord> = z.object({ mode: z.enum(['plan', '
 
 /** Loosely-typed table declaration (avoids deep generic inference). */
 function modeTable() {
-  return domainTable(modeRecordSchema)
+  // Explicit generics: DSH 0.3's `domainTable` infers V from the zod schema,
+  // and inference through zod 4's ZodType hits TS2589 (excessing depth).
+  return domainTable<string, ModeRecord>(modeRecordSchema)
 }
 
 /**

@@ -22,9 +22,10 @@ OpenCode 风格的 Plan / Build 硬权限模型插件（DeepSeek Harness）。
 
 | 插件版本 | DSH 版本 | 说明 |
 |---|---|---|
-| `0.6.3+` | `>= 0.2.1-rc.3` | 模式改由官方 `permissionPresets` 服务承载（`oc-plan` 预设 = Plan 模式；其它预设 = Build）。bundle patch 覆盖共享的 `permission` 行，把 `oc-plan` / `oc-build` 预设加进原生下拉。命令改名 `/oc-permission`（原 `/permission`，避免与官方命令重名）。模式状态持久化在插件专属的 `storageDomain` KV 域（内存兜底）。 |
-| `0.6.6+` | `>= 0.2.1-rc.3` | Plan 模式 bash/pwsh 写守卫：命中写习语（重定向、`Set-Content`、`open(...,"w")`、`setx`、`reg add`、git push/commit、包安装、网络写、kill 等）的命令直接拒绝——workspace-write 沙箱无法为命令兜底 plan 门禁。 |
-| `0.6.9+` | `>= 0.2.1-rc.3` | OpenCode 风格 shell scanner：复合命令拆成子命令（引号/heredoc 感知）逐条检查；动态求值（`$()`、反引号、`${…}`、未加引号的 `$var`）、引号不闭合、heredoc 未终止一律 fail closed。 |
+| `0.7.0+` | `>= 0.3.0-rc.5` | DSH 0.3 API 线：Cordis `4.2.1`、`@deepseek-ai/dsh-*` `0.3.0-rc.5`、Schemastery `3.20.1`、Zod `4.6.6`。抬高 peer 范围，让 0.3 的插件管理器接纳本 bundle；Plan/Build 行为不变。 |
+| `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | 模式改由官方 `permissionPresets` 服务承载（`oc-plan` 预设 = Plan 模式；其它预设 = Build）。bundle patch 覆盖共享的 `permission` 行，把 `oc-plan` / `oc-build` 预设加进原生下拉。命令改名 `/oc-permission`（原 `/permission`，避免与官方命令重名）。模式状态持久化在插件专属的 `storageDomain` KV 域（内存兜底）。 |
+| `0.6.6+` | `>= 0.2.1-rc.3 < 0.3.0` | Plan 模式 bash/pwsh 写守卫：命中写习语（重定向、`Set-Content`、`open(...,"w")`、`setx`、`reg add`、git push/commit、包安装、网络写、kill 等）的命令直接拒绝——workspace-write 沙箱无法为命令兜底 plan 门禁。 |
+| `0.6.9+` | `>= 0.2.1-rc.3 < 0.3.0` | OpenCode 风格 shell scanner：复合命令拆成子命令（引号/heredoc 感知）逐条检查；动态求值（`$()`、反引号、`${…}`、未加引号的 `$var`）、引号不闭合、heredoc 未终止一律 fail closed。 |
 | `0.5.1` | `>= 0.1.5-rc.1` | bundle patch 改为纯 insert；OpenCode 对齐默认值内置到插件代码，插件市场可直接启用，无需重启。 |
 | `0.5.x` | `>= 0.1.5-rc.1` | 新增 OpenCode 权限门禁与 `/permission`；模式由 `plan-build/mode` 会话事件承载（旧会话从 `sandbox/mode` 推断）。 |
 | `0.4.x` | `>= 0.1.5-rc.1` | 使用 `session.snapshotEvents()`；DSH 0.1.5 移除了 `session.events` 快照 getter。 |
