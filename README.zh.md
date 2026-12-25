@@ -22,6 +22,7 @@ OpenCode 风格的 Plan / Build 硬权限模型插件（DeepSeek Harness）。
 
 | 插件版本 | DSH 版本 | 说明 |
 |---|---|---|
+| `0.7.2+` | `>= 0.3.0-rc.5` | 覆盖后的预设表把 `workspace-write` 排在 `oc-plan` 之前：仍记录着已移除的 `oc-build` 的旧会话（以及共享同一组旋钮的新会话）会解析为 Build，而不是落入 Plan。 |
 | `0.7.1+` | `>= 0.3.0-rc.5` | 去掉多余的 `oc-build` 预设：Build 模式直接使用原生 `workspace-write` 预设，任何非 `oc-plan` 预设都退出 Plan。常驻 Build 标签跟随任何非 `oc-plan` 预设。`compress`（上下文压缩）在 Plan 模式允许使用。 |
 | `0.7.0+` | `>= 0.3.0-rc.5` | DSH 0.3 API 线：Cordis `4.2.1`、`@deepseek-ai/dsh-*` `0.3.0-rc.5`、Schemastery `3.20.1`、Zod `4.6.6`。抬高 peer 范围，让 0.3 的插件管理器接纳本 bundle；Plan/Build 行为不变。 |
 | `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | 模式改由官方 `permissionPresets` 服务承载（`oc-plan` 预设 = Plan 模式；其它预设 = Build）。bundle patch 覆盖共享的 `permission` 行，把 `oc-plan` / `oc-build` 预设加进原生下拉（`oc-build` 在 `0.7.1+` 移除）。命令改名 `/oc-permission`（原 `/permission`，避免与官方命令重名）。模式状态持久化在插件专属的 `storageDomain` KV 域（内存兜底）。 |

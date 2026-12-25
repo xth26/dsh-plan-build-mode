@@ -17,14 +17,14 @@
       read-only:
         sandbox: read-only
         approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
       oc-plan:
         sandbox: workspace-write
         approval: ask
         name: oc-plan
         description: OpenCode Plan mode — read-only by policy, plan files stay writable
-      workspace-write:
-        sandbox: workspace-write
-        approval: ask
       danger-full-access:
         sandbox: danger-full-access
         approval: never

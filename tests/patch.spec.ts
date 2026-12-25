@@ -18,6 +18,12 @@ describe('cordis.patch.yml', () => {
     // oc-build was removed; the stock workspace-write preset is Build mode.
     expect(patch).not.toContain('oc-build')
     expect(patch).toContain('workspace-write')
+    // workspace-write must precede oc-plan: they share knobs, so an old
+    // session still recorded as `oc-build` (now unknown) resolves to the
+    // first matching preset — it must land on Build (workspace-write), not
+    // fall into Plan just because oc-plan was listed first.
+    const presets = patch.slice(patch.indexOf('presets:'))
+    expect(presets.indexOf('workspace-write')).toBeLessThan(presets.indexOf('oc-plan'))
     expect(patch).toContain('danger-full-access')
     expect(patch).not.toMatch(/!!js/)
   })

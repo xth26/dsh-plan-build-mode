@@ -25,6 +25,7 @@ DSH plugin market (hot mount) without a restart.
 
 | Plugin version | DSH version | Notes |
 |---|---|---|
+| `0.7.2+` | `>= 0.3.0-rc.5` | Lists `workspace-write` before `oc-plan` in the overridden preset table so sessions still recorded under the removed `oc-build` preset (and fresh sessions with shared knobs) resolve to Build, not Plan. |
 | `0.7.1+` | `>= 0.3.0-rc.5` | Removes the redundant `oc-build` preset: Build mode uses the stock `workspace-write` preset, and any non-`oc-plan` preset exits Plan. The resident Build label follows any non-`oc-plan` preset. `compress` (context compression) is allowed in Plan mode. |
 | `0.7.0+` | `>= 0.3.0-rc.5` | DSH 0.3 API line: Cordis `4.2.1`, `@deepseek-ai/dsh-*` `0.3.0-rc.5`, Schemastery `3.20.1`, Zod `4.6.6`. Peer ranges raised so the 0.3 plugin manager accepts the bundle; Plan/Build behaviour is unchanged. |
 | `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | Mode derives from the official `permissionPresets` service (`oc-plan` preset = Plan mode; any other preset = Build). The bundle patch overrides the shared `permission` row to add the `oc-plan` / `oc-build` presets to the stock dropdown (`oc-build` removed in `0.7.1+`). `oc-permission` command (renamed from `permission` to avoid the name collision). Mode state persists in the plugin-owned `storageDomain` KV domain (in-memory fallback). |
