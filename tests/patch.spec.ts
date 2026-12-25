@@ -15,7 +15,9 @@ describe('cordis.patch.yml', () => {
     // OpenCode-style modes; no `!!js` (keeps the patch statically valid).
     expect(patch).toContain('id: permission')
     expect(patch).toContain('oc-plan')
-    expect(patch).toContain('oc-build')
+    // oc-build was removed; the stock workspace-write preset is Build mode.
+    expect(patch).not.toContain('oc-build')
+    expect(patch).toContain('workspace-write')
     expect(patch).toContain('danger-full-access')
     expect(patch).not.toMatch(/!!js/)
   })

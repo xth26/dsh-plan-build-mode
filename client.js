@@ -36,8 +36,8 @@ window.__ModuleLoader__.load({
         return h('span', { style: BADGE, title: 'Plan mode: read-only by policy; plan files stay writable' },
           h('span', { style: PLAN_DOT }), 'Plan 只读模式');
       }
-      if (currentValue === 'oc-build') {
-        return h('span', { style: BADGE, title: 'Build mode: edits allowed within the sandbox' },
+      if (currentValue !== undefined) {
+        return h('span', { style: BADGE, title: 'Build mode: plan gate released; edits follow the current sandbox and approval policy' },
           h('span', { style: BUILD_DOT }), 'Build 模式');
       }
       return null;

@@ -46,7 +46,12 @@ interface MockCtx {
   get: ReturnType<typeof vi.fn>
 }
 
-function setupCtx(options: { approval?: ApprovalMock; sandboxOverride?: string } = {}): MockCtx {
+interface PresetsMock {
+  current: ReturnType<typeof vi.fn>
+  set: ReturnType<typeof vi.fn>
+}
+
+function setupCtx(options: { approval?: ApprovalMock; sandboxOverride?: string; presets?: PresetsMock } = {}): MockCtx {
   const disposers: (() => void)[] = []
   const systemPrompt = { section: vi.fn() }
   const on = vi.fn((_event, _handler) => {
@@ -58,6 +63,7 @@ function setupCtx(options: { approval?: ApprovalMock; sandboxOverride?: string }
   })
   const get = vi.fn((name: string) => {
     if (name === 'approval') return options.approval
+    if (name === 'permissionPresets') return options.presets
     if (name === 'sandboxPolicy') {
       return { overrideOf: () => options.sandboxOverride }
     }
@@ -200,6 +206,53 @@ describe('plan-build command', () => {
     apply(ctx as any, {})
     const { result } = invokeCommand(ctx, EMPTY_STORE, 'plan-build', 'status')
     expect((result as any).text).toContain('Build mode is active')
+  })
+
+  it('switches through the official permission presets: oc-plan for Plan, workspace-write for Build', () => {
+    let currentPreset = 'workspace-write'
+    const presets: PresetsMock = {
+      current: vi.fn(() => currentPreset),
+      set: vi.fn((_session: unknown, name: string) => { currentPreset = name }),
+    }
+    const ctx = setupCtx({ presets })
+    apply(ctx as any, {})
+    const handlers = registeredCommands(ctx)
+    const session = makeSession()
+    const agent = { session }
+
+    const toPlan = handlers['plan-build']!({ agent, rawInput: 'switch plan' } as unknown as CommandInvocation)
+    expect(toPlan).toMatchObject({ kind: 'success' })
+    expect(presets.set).toHaveBeenLastCalledWith(session, 'oc-plan')
+
+    const status = handlers['plan-build']!({ agent, rawInput: 'status' } as unknown as CommandInvocation)
+    expect((status as any).text).toContain('Plan mode is active')
+
+    const toBuild = handlers['plan-build']!({ agent, rawInput: 'switch build' } as unknown as CommandInvocation)
+    expect(toBuild).toMatchObject({ kind: 'success' })
+    expect(presets.set).toHaveBeenLastCalledWith(session, 'workspace-write')
+    expect(presets.set).toHaveBeenCalledTimes(2)
+  })
+
+  it('uses the permission preset over the fallback store for plan gating', async () => {
+    let currentPreset = 'oc-plan'
+    const presets: PresetsMock = {
+      current: vi.fn(() => currentPreset),
+      set: vi.fn((_session: unknown, name: string) => { currentPreset = name }),
+    }
+    const ctx = setupCtx({ presets })
+    apply(ctx as any, {})
+    const listener = getToolsListener(ctx)!
+    const next = vi.fn(async () => ({ kind: 'allow' } as PreToolDecision))
+    const agent = { session: makeSession(), store: BUILD_STORE }
+
+    const denied = await listener(makeToolExecution('write', agent, { file_path: 'src/x.ts' }), next)
+    expect(denied).toMatchObject({ kind: 'deny' })
+    expect(next).not.toHaveBeenCalled()
+
+    currentPreset = 'workspace-write'
+    const allowed = await listener(makeToolExecution('write', agent, { file_path: 'src/x.ts' }), next)
+    expect(allowed).toMatchObject({ kind: 'allow' })
+    expect(next).toHaveBeenCalled()
   })
 })
 
@@ -415,10 +468,14 @@ describe('permission gate (tools/pre-execute)', () => {
       expect(next).toHaveBeenCalled()
     }
     // Uncategorized state-changing tools are denied in Plan mode.
-    for (const name of ['schedule_create', 'send_message', 'job_kill', 'compress', 'office_edit', 'browser_click']) {
+    for (const name of ['schedule_create', 'send_message', 'job_kill', 'office_edit', 'browser_click']) {
       const result = await listener(makeToolExecution(name, agent, {}), next)
       expect(result).toMatchObject({ kind: 'deny' })
     }
+    // Context compression is allowed in Plan mode: it manages context, not files.
+    const compress = await listener(makeToolExecution('compress', agent, {}), next)
+    expect(compress).toMatchObject({ kind: 'allow' })
+    expect(next).toHaveBeenCalled()
     // Unknown/MCP tools stay ungated.
     const unknown = await listener(makeToolExecution('some_mcp_tool', agent, {}), next)
     expect(unknown).toMatchObject({ kind: 'allow' })

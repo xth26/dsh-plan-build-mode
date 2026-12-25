@@ -227,7 +227,7 @@ export function apply(ctx: Context, config: PlanBuildModeConfig = {}): void {
     /** Switch the session into the given mode through the best write path. */
     const switchMode = (agent: { session: Session }, target: PlanBuildMode): void => {
       if (presetsService !== undefined) {
-        presetsService.set(agent.session, target === 'plan' ? PLAN_PRESET : 'oc-build')
+        presetsService.set(agent.session, target === 'plan' ? PLAN_PRESET : BUILD_PRESET)
         return
       }
       setPlanBuildMode(storeOf(agent, modeStore), agent as never, target, planSandbox, buildSandbox, effectiveSandbox(ctx, agent.session))
@@ -352,10 +352,18 @@ function effectiveSandbox(ctx: Context, session: Session): SandboxMode | undefin
  * The plan preset name this plugin contributes to `dsh-permission-presets`.
  * When the session's current permission preset equals this value, the
  * OpenCode-style plan gate is active; any other preset (including the
- * shipped read-only / workspace-write / danger-full-access and oc-build)
- * means Build behavior, so the stock permission dropdown is always the exit.
+ * shipped read-only / workspace-write / danger-full-access) means Build
+ * behavior, so the stock permission dropdown is always the exit.
  */
 export const PLAN_PRESET = 'oc-plan'
+
+/**
+ * The shipped preset used when leaving Plan mode through `presets.set()`.
+ * `oc-build` was removed as redundant: the stock `workspace-write` preset
+ * already provides the same sandbox/approval knobs, and any non-`oc-plan`
+ * preset exits Plan mode.
+ */
+export const BUILD_PRESET = 'workspace-write'
 
 /** Resolve the effective Plan/Build mode for a session: the official
  * permission preset is authoritative (`oc-plan` = plan); the plugin-owned

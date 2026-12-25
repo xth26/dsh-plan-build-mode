@@ -22,8 +22,9 @@ OpenCode 风格的 Plan / Build 硬权限模型插件（DeepSeek Harness）。
 
 | 插件版本 | DSH 版本 | 说明 |
 |---|---|---|
+| `0.7.1+` | `>= 0.3.0-rc.5` | 去掉多余的 `oc-build` 预设：Build 模式直接使用原生 `workspace-write` 预设，任何非 `oc-plan` 预设都退出 Plan。常驻 Build 标签跟随任何非 `oc-plan` 预设。`compress`（上下文压缩）在 Plan 模式允许使用。 |
 | `0.7.0+` | `>= 0.3.0-rc.5` | DSH 0.3 API 线：Cordis `4.2.1`、`@deepseek-ai/dsh-*` `0.3.0-rc.5`、Schemastery `3.20.1`、Zod `4.6.6`。抬高 peer 范围，让 0.3 的插件管理器接纳本 bundle；Plan/Build 行为不变。 |
-| `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | 模式改由官方 `permissionPresets` 服务承载（`oc-plan` 预设 = Plan 模式；其它预设 = Build）。bundle patch 覆盖共享的 `permission` 行，把 `oc-plan` / `oc-build` 预设加进原生下拉。命令改名 `/oc-permission`（原 `/permission`，避免与官方命令重名）。模式状态持久化在插件专属的 `storageDomain` KV 域（内存兜底）。 |
+| `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | 模式改由官方 `permissionPresets` 服务承载（`oc-plan` 预设 = Plan 模式；其它预设 = Build）。bundle patch 覆盖共享的 `permission` 行，把 `oc-plan` / `oc-build` 预设加进原生下拉（`oc-build` 在 `0.7.1+` 移除）。命令改名 `/oc-permission`（原 `/permission`，避免与官方命令重名）。模式状态持久化在插件专属的 `storageDomain` KV 域（内存兜底）。 |
 | `0.6.6+` | `>= 0.2.1-rc.3 < 0.3.0` | Plan 模式 bash/pwsh 写守卫：命中写习语（重定向、`Set-Content`、`open(...,"w")`、`setx`、`reg add`、git push/commit、包安装、网络写、kill 等）的命令直接拒绝——workspace-write 沙箱无法为命令兜底 plan 门禁。 |
 | `0.6.9+` | `>= 0.2.1-rc.3 < 0.3.0` | OpenCode 风格 shell scanner：复合命令拆成子命令（引号/heredoc 感知）逐条检查；动态求值（`$()`、反引号、`${…}`、未加引号的 `$var`）、引号不闭合、heredoc 未终止一律 fail closed。 |
 | `0.5.1` | `>= 0.1.5-rc.1` | bundle patch 改为纯 insert；OpenCode 对齐默认值内置到插件代码，插件市场可直接启用，无需重启。 |
@@ -138,8 +139,10 @@ dsh plugin --profile dsh-tui add @xth26/dsh-plan-build-mode@latest
 | `/oc-permission deny <pattern>` | 从本次会话 allowlist 移除该模式 |
 
 当官方 `permissionPresets` 服务挂载时（DSH 桌面 profile 的默认形态），模式切换
-走 `presets.set()`——原生权限下拉会出现 `oc-plan` / `oc-build` 预设，选择任何
-预设都等于退出 Plan 模式。插件自有的模式 store 只作为没有该服务的组合的后备。
+走 `presets.set()`——原生权限下拉显示 `oc-plan` 与原生预设（`read-only`、
+`workspace-write`、`danger-full-access`）。进入 Plan 选择 `oc-plan`，离开 Plan
+选择原生 `workspace-write`（不再有单独的 `oc-build`）；选择任何其它预设都等于
+退出 Plan 模式。插件自有的模式 store 只作为没有该服务的组合的后备。
 
 ## 配置
 
@@ -233,10 +236,12 @@ Plan 模式的 `bash` / `pwsh` 命令按 OpenCode shell scanner 的方式扫描�
 ### 未归类工具
 
 已知的无权限类别状态变更工具在 Plan 模式默认拒绝（`modes.plan.otherTools:
-'allow'` 可解除）：`compress`、`interrupt_agent`、`send_message`、`job_kill`、
+'allow'` 可解除）：`interrupt_agent`、`send_message`、`job_kill`、
 `schedule_create`、`schedule_edit`、`office_open/edit/save/close`、
 交互式 `browser_*` 成员（`click/type/key/drag` 等；`browser_open`/`browser_read` 等只读浏览放行）、`create_goal` / `update_goal`。未知/MCP 工具不设门
 （沙箱仍是底线）。
+
+`compress`（上下文压缩）在 Plan 模式**允许使用**：它管理对话上下文，不修改工作区文件。
 
 ### Plans 目录例外
 
@@ -287,8 +292,8 @@ pytest -p no:cacheprovider -q tests/test_sanity.py
 ## 客户端模式标签
 
 包附带 web 客户端模块（`./client`），在输入框 dock 注册常驻模式标签：
-Plan 模式显示 **Plan 只读模式**（灰点），Build 模式显示 **Build 模式**（蓝点）。
-标签读取实时权限投影，跟随下拉切换即时变化。
+`oc-plan` 预设时显示 **Plan 只读模式**（灰点），其它任何预设显示 **Build 模式**
+（蓝点）。标签读取实时权限投影，跟随下拉切换即时变化。
 
 ## 许可证
 

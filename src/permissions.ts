@@ -154,7 +154,9 @@ export function categoryOf(name: string): ToolCategory | undefined {
  */
 export const PLAN_OTHER_DENY_TOOLS = [
   // Session / agent mutation.
-  'compress', 'interrupt_agent', 'send_message', 'job_kill',
+  // (`compress` — context compression — is a context-management operation,
+  // not a workspace mutation, so it stays allowed in Plan mode.)
+  'interrupt_agent', 'send_message', 'job_kill',
   // Scheduler.
   'schedule_create', 'schedule_edit',
   // Office automation (edits open documents).

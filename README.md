@@ -25,8 +25,9 @@ DSH plugin market (hot mount) without a restart.
 
 | Plugin version | DSH version | Notes |
 |---|---|---|
+| `0.7.1+` | `>= 0.3.0-rc.5` | Removes the redundant `oc-build` preset: Build mode uses the stock `workspace-write` preset, and any non-`oc-plan` preset exits Plan. The resident Build label follows any non-`oc-plan` preset. `compress` (context compression) is allowed in Plan mode. |
 | `0.7.0+` | `>= 0.3.0-rc.5` | DSH 0.3 API line: Cordis `4.2.1`, `@deepseek-ai/dsh-*` `0.3.0-rc.5`, Schemastery `3.20.1`, Zod `4.6.6`. Peer ranges raised so the 0.3 plugin manager accepts the bundle; Plan/Build behaviour is unchanged. |
-| `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | Mode derives from the official `permissionPresets` service (`oc-plan` preset = Plan mode; any other preset = Build). The bundle patch overrides the shared `permission` row to add the `oc-plan` / `oc-build` presets to the stock dropdown. `oc-permission` command (renamed from `permission` to avoid the name collision). Mode state persists in the plugin-owned `storageDomain` KV domain (in-memory fallback). |
+| `0.6.3+` | `>= 0.2.1-rc.3 < 0.3.0` | Mode derives from the official `permissionPresets` service (`oc-plan` preset = Plan mode; any other preset = Build). The bundle patch overrides the shared `permission` row to add the `oc-plan` / `oc-build` presets to the stock dropdown (`oc-build` removed in `0.7.1+`). `oc-permission` command (renamed from `permission` to avoid the name collision). Mode state persists in the plugin-owned `storageDomain` KV domain (in-memory fallback). |
 | `0.6.6+` | `>= 0.2.1-rc.3 < 0.3.0` | Plan-mode write guard for bash/pwsh: commands whose text matches write idioms (redirects, `Set-Content`, `open(...,"w")`, `setx`, `reg add`, git push/commit, package installs, network writes, kill, …) are denied — the workspace-write sandbox cannot back the plan gate for commands. |
 | `0.6.9+` | `>= 0.2.1-rc.3 < 0.3.0` | OpenCode-style shell scanner: compound commands are split into subcommands (quote/heredoc-aware) and every subcommand is checked; dynamic evaluation (`$()`, backticks, `${…}`, unquoted `$var`), unbalanced quotes and unterminated heredocs fail closed. |
 | `0.5.1` | `>= 0.1.5-rc.1` | Bundle patch is now a pure insert; OpenCode-aligned defaults are baked into the plugin code so the plugin can be enabled directly from the plugin market without a restart. |
@@ -81,9 +82,10 @@ Note: sharing session directories across profiles requires both profiles to moun
 ### Client mode label
 
 The package ships a web client module (`./client`) that registers a resident
-mode label in the composer dock: **Plan 只读模式** (gray dot) in Plan mode,
-**Build 模式** (blue dot) in Build mode. It reads the live permission
-projection, so it follows dropdown switches without reloads of the session.
+mode label in the composer dock: **Plan 只读模式** (gray dot) when the
+`oc-plan` preset is active, **Build 模式** (blue dot) for any other preset.
+It reads the live permission projection, so it follows dropdown switches
+without reloads of the session.
 
 ## Local development / link
 
@@ -156,9 +158,12 @@ dsh plugin --profile dsh-tui add @xth26/dsh-plan-build-mode@latest
 
 When the official `permissionPresets` service is mounted (the default in DSH
 desktop profiles), mode switches go through `presets.set()` — the stock
-permission dropdown shows `oc-plan` / `oc-build` plus the shipped presets, and
-picking any preset is always an exit from Plan mode. The plugin-owned mode
-store is only the fallback for assemblies without that service.
+permission dropdown shows `oc-plan` plus the shipped presets (`read-only`,
+`workspace-write`, `danger-full-access`). Entering Plan selects `oc-plan`;
+leaving Plan selects the shipped `workspace-write` preset (there is no
+separate `oc-build`), and picking any other preset is always an exit from Plan
+mode. The plugin-owned mode store is only the fallback for assemblies without
+that service.
 
 ## Configuration
 
@@ -261,11 +266,14 @@ Claude Code (prompt-only) — while staying below a full parser like OpenCode's
 ### Uncategorized tools
 
 Known state-changing tools with no permission category are denied in Plan
-mode unless `modes.plan.otherTools: 'allow'`: `compress`, `interrupt_agent`,
+mode unless `modes.plan.otherTools: 'allow'`: `interrupt_agent`,
 `send_message`, `job_kill`, `schedule_create`, `schedule_edit`,
 `office_open/edit/save/close`, the interactive `browser_*` members (`click/type/key/drag/...` — read-only browsing such as `browser_open`/`browser_read` stays allowed), and
 `create_goal` / `update_goal`. Unknown/MCP tools stay ungated (the sandbox
 remains the floor).
+
+`compress` (context compression) is **allowed** in Plan mode: it manages the
+conversation context rather than modifying workspace files.
 
 ### Plans carve-out
 
@@ -283,7 +291,7 @@ denied with a reason that includes `forbidden in Plan Mode`.
   `workspace-write` they cannot be permitted, so instead of prompting (which
   would just fail at the sandbox), the plugin denies with an escalation hint —
   retry the same tool with `sandbox_permissions` + `justification`.
-- `/permission allow <pattern>` adds a session-scoped allowlist entry
+- `/oc-permission allow <pattern>` adds a session-scoped allowlist entry
   (OpenCode "always"), persisted in memory for the session's lifetime.
 
 ## Plan mode: command-line Python for inspection
@@ -314,7 +322,7 @@ After installing/linking the plugin in a DSH profile:
 5. Run `/plan-build` again to enter Build mode (writable). You should see a confirmation.
 6. Ask the agent to call `write` on `src/x.ts`. It should now be allowed.
 7. Ask the agent to read a file outside the workspace. It should be allowed without prompting (default `external_directory: allow`).
-8. Run `/permission status` to inspect the gate; try `/permission allow ~/projects/**` to add a session allowlist entry.
+8. Run `/oc-permission status` to inspect the gate; try `/oc-permission allow ~/projects/**` to add a session allowlist entry.
 9. Run `/plan-build status` to check the current mode without switching.
 
 ## License
